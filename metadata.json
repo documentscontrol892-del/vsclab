@@ -1,0 +1,6 @@
+{
+  "name": "Lab Sample Submission Portal",
+  "description": "ระบบบันทึก ค้นหา และพิมพ์ใบนำส่งตัวอย่างห้องปฏิบัติการเคมี (FM-CM-001) และห้องปฏิบัติการจุลชีววิทยา (FM-MC-001) ตามแบบฟอร์มมาตรฐาน 100%",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

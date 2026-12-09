@@ -1,0 +1,96 @@
+/**
+ * Dirty Dozen Security Rules Specification & Test Cases for /submissions/{submissionId}
+ * Run against Firebase Emulator Suite when testing rules locally.
+ */
+export const dirtyDozenPayloads = [
+  {
+    name: '1. Unauthenticated create',
+    auth: null,
+    operation: 'create',
+    path: 'submissions/sub_001',
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Unverified email write',
+    auth: { uid: 'userA', email_verified: false },
+    operation: 'create',
+    path: 'submissions/sub_002',
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Identity spoofing (ownerId != auth.uid)',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'create',
+    path: 'submissions/sub_003',
+    payload: { ownerId: 'userB', formType: 'FM-CM-001', sampleName: 'Test' },
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Ghost field shadow write (isAdmin: true)',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'create',
+    path: 'submissions/sub_004',
+    payload: { ownerId: 'userA', isAdmin: true, formType: 'FM-CM-001' },
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Invalid document ID poisoning',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'create',
+    path: 'submissions/invalid..id!@#',
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Cross-owner single get (PII isolation)',
+    auth: { uid: 'userB', email_verified: true },
+    operation: 'get',
+    path: 'submissions/ownedByUserA',
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Unscoped list query across users',
+    auth: { uid: 'userB', email_verified: true },
+    operation: 'list',
+    path: 'submissions',
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Cross-owner update / delete',
+    auth: { uid: 'userB', email_verified: true },
+    operation: 'update',
+    path: 'submissions/ownedByUserA',
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Immutable field mutation (ownerId/formType/createdAt)',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'update',
+    path: 'submissions/ownedByUserA',
+    payload: { formType: 'FM-MC-001' },
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Forged client timestamp',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'create',
+    path: 'submissions/sub_010',
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Oversized sampleName (>300 chars) or array (>30 items)',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'create',
+    path: 'submissions/sub_011',
+    payload: { sampleName: 'x'.repeat(305) },
+    expect: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Form type mismatch (FM-CM-001 missing cmData or including mcData)',
+    auth: { uid: 'userA', email_verified: true },
+    operation: 'create',
+    path: 'submissions/sub_012',
+    payload: { formType: 'FM-CM-001', mcData: {} },
+    expect: 'PERMISSION_DENIED',
+  },
+];

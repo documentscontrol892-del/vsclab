@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "StaffSection": {
+      "title": "StaffSection",
+      "description": "Laboratory staff receiving fields at the bottom of FM-CM-001 and FM-MC-001.",
+      "type": "object",
+      "properties": {
+        "conditionStatus": {
+          "type": "string",
+          "enum": ["", "normal", "abnormal"],
+          "maxLength": 20
+        },
+        "conditionNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "receivedDate": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "receivedTime": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "receiverName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "sampleCode": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "extraNotes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": ["conditionStatus", "conditionNote", "receivedDate", "receivedTime", "receiverName", "sampleCode", "extraNotes"]
+    },
+    "ChemistryFormData": {
+      "title": "ChemistryFormData",
+      "description": "Form-specific payload for FM-CM-001 Rev.06/02-01-2569 (Chemistry Lab).",
+      "type": "object",
+      "properties": {
+        "sampleColor": { "type": "string", "maxLength": 150 },
+        "sampleCondition": { "type": "string", "enum": ["", "room", "chilled"], "maxLength": 20 },
+        "appearances": { "type": "array" },
+        "appearanceOther": { "type": "string", "maxLength": 200 },
+        "sampleTypes": { "type": "array" },
+        "sampleTypeOther": { "type": "string", "maxLength": 200 },
+        "divisions": { "type": "array" },
+        "divisionOther": { "type": "string", "maxLength": 200 },
+        "sections": { "type": "array" },
+        "sectionOther": { "type": "string", "maxLength": 200 },
+        "proximateTests": { "type": "array" },
+        "viscosityDetail": { "type": "string", "maxLength": 200 },
+        "totalAcidityTests": { "type": "array" },
+        "mineralTests": { "type": "array" },
+        "additionalDetails": { "type": "string", "maxLength": 1000 },
+        "senderDivision": { "type": "string", "maxLength": 100 }
+      },
+      "required": [
+        "sampleColor",
+        "sampleCondition",
+        "appearances",
+        "appearanceOther",
+        "sampleTypes",
+        "sampleTypeOther",
+        "divisions",
+        "divisionOther",
+        "sections",
+        "sectionOther",
+        "proximateTests",
+        "viscosityDetail",
+        "totalAcidityTests",
+        "mineralTests",
+        "additionalDetails",
+        "senderDivision"
+      ]
+    },
+    "MicrobiologyFormData": {
+      "title": "MicrobiologyFormData",
+      "description": "Form-specific payload for FM-MC-001 Rev.05 / 02-01-2569 (Microbiology Lab).",
+      "type": "object",
+      "properties": {
+        "sections": { "type": "array" },
+        "rdDetail": { "type": "string", "maxLength": 150 },
+        "jobSchedule": { "type": "string", "enum": ["", "planned", "daily"], "maxLength": 20 },
+        "jobWaterChecked": { "type": "boolean" },
+        "jobWaterParams": { "type": "array" },
+        "jobWaterCount": { "type": "string", "maxLength": 30 },
+        "jobSwabMachineChecked": { "type": "boolean" },
+        "jobSwabMachineParams": { "type": "array" },
+        "jobSwabMachineCount": { "type": "string", "maxLength": 30 },
+        "jobSwabHandChecked": { "type": "boolean" },
+        "jobSwabHandParams": { "type": "array" },
+        "jobSwabHandCount": { "type": "string", "maxLength": 30 },
+        "jobAirChecked": { "type": "boolean" },
+        "jobAirCount": { "type": "string", "maxLength": 30 },
+        "jobPackageChecked": { "type": "boolean" },
+        "jobPackageParams": { "type": "array" },
+        "jobPackageCount": { "type": "string", "maxLength": 30 },
+        "sampleGroup": { "type": "string", "enum": ["", "feeding", "non_feeding"], "maxLength": 20 },
+        "appearances": { "type": "array" },
+        "solidDetail": { "type": "string", "maxLength": 150 },
+        "appearanceOther": { "type": "string", "maxLength": 150 },
+        "sampleColor": { "type": "string", "maxLength": 150 },
+        "storageTemp": { "type": "string", "enum": ["", "room", "chilled"], "maxLength": 20 },
+        "sampleCategory": {
+          "type": "string",
+          "enum": ["", "raw", "in_process", "finished", "retest", "recheck"],
+          "maxLength": 30
+        },
+        "selectedParameters": { "type": "array" },
+        "selectedMethods": { "type": "array" },
+        "salmonellaIsoAmount": { "type": "string", "maxLength": 40 },
+        "salmonellaRapidAmount": { "type": "string", "maxLength": 40 },
+        "otherParameterText": { "type": "string", "maxLength": 200 },
+        "concentrations": { "type": "object" },
+        "challengeTestChecked": { "type": "boolean" },
+        "agarWellChecked": { "type": "boolean" },
+        "micMbcChecked": { "type": "boolean" },
+        "micRange": { "type": "string", "maxLength": 100 },
+        "micUnit": { "type": "string", "maxLength": 50 },
+        "testOrganisms": { "type": "array" },
+        "testOrganismOther": { "type": "string", "maxLength": 150 },
+        "declarationAccepted": { "type": "boolean" }
+      },
+      "required": [
+        "sections",
+        "rdDetail",
+        "jobSchedule",
+        "jobWaterChecked",
+        "jobWaterParams",
+        "jobWaterCount",
+        "jobSwabMachineChecked",
+        "jobSwabMachineParams",
+        "jobSwabMachineCount",
+        "jobSwabHandChecked",
+        "jobSwabHandParams",
+        "jobSwabHandCount",
+        "jobAirChecked",
+        "jobAirCount",
+        "jobPackageChecked",
+        "jobPackageParams",
+        "jobPackageCount",
+        "sampleGroup",
+        "appearances",
+        "solidDetail",
+        "appearanceOther",
+        "sampleColor",
+        "storageTemp",
+        "sampleCategory",
+        "selectedParameters",
+        "selectedMethods",
+        "salmonellaIsoAmount",
+        "salmonellaRapidAmount",
+        "otherParameterText",
+        "concentrations",
+        "challengeTestChecked",
+        "agarWellChecked",
+        "micMbcChecked",
+        "micRange",
+        "micUnit",
+        "testOrganisms",
+        "testOrganismOther",
+        "declarationAccepted"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "A sample submission record for FM-CM-001 or FM-MC-001 owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "formType": {
+          "type": "string",
+          "enum": ["FM-CM-001", "FM-MC-001"],
+          "maxLength": 20
+        },
+        "formRevision": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "docNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "sampleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "samplingDate": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "sampleCode": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "cmData": {
+          "$ref": "#/entities/ChemistryFormData"
+        },
+        "mcData": {
+          "$ref": "#/entities/MicrobiologyFormData"
+        },
+        "staffData": {
+          "$ref": "#/entities/StaffSection"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "formType",
+        "formRevision",
+        "docNumber",
+        "sampleName",
+        "senderName",
+        "department",
+        "samplingDate",
+        "sampleCode",
+        "staffData",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/Submission"
+      },
+      "description": "Personal sample submission forms (FM-CM-001 and FM-MC-001) scoped strictly to ownerId."
+    }
+  }
+}

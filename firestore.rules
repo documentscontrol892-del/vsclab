@@ -1,0 +1,167 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isListBounded(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems;
+    }
+
+    function isServerTimestamp(ts) {
+      return ts == request.time
+        || (ts is timestamp
+            && ts >= request.time - duration.value(24, 'h')
+            && ts <= request.time + duration.value(24, 'h'));
+    }
+
+    function isValidStaffSection(s) {
+      return s is map
+        && s.keys().hasOnly([
+          'conditionStatus', 'conditionNote', 'receivedDate',
+          'receivedTime', 'receiverName', 'sampleCode', 'extraNotes'
+        ])
+        && s.conditionStatus in ['', 'normal', 'abnormal']
+        && isStringBounded(s.conditionNote, 0, 300)
+        && isStringBounded(s.receivedDate, 0, 50)
+        && isStringBounded(s.receivedTime, 0, 30)
+        && isStringBounded(s.receiverName, 0, 150)
+        && isStringBounded(s.sampleCode, 0, 100)
+        && isStringBounded(s.extraNotes, 0, 1000);
+    }
+
+    function isValidCmData(c) {
+      return c is map
+        && c.keys().hasOnly([
+          'sampleColor', 'sampleCondition', 'appearances', 'appearanceOther',
+          'sampleTypes', 'sampleTypeOther', 'divisions', 'divisionOther',
+          'sections', 'sectionOther', 'proximateTests', 'viscosityDetail',
+          'totalAcidityTests', 'mineralTests', 'additionalDetails', 'senderDivision'
+        ])
+        && c.sampleCondition in ['', 'room', 'chilled']
+        && isStringBounded(c.sampleColor, 0, 150)
+        && isStringBounded(c.additionalDetails, 0, 1000)
+        && isListBounded(c.appearances, 10)
+        && isListBounded(c.sampleTypes, 15)
+        && isListBounded(c.divisions, 10)
+        && isListBounded(c.sections, 10)
+        && isListBounded(c.proximateTests, 30)
+        && isListBounded(c.totalAcidityTests, 10)
+        && isListBounded(c.mineralTests, 30);
+    }
+
+    function isValidMcData(m) {
+      return m is map
+        && m.keys().hasOnly([
+          'sections', 'rdDetail', 'jobSchedule',
+          'jobWaterChecked', 'jobWaterParams', 'jobWaterCount',
+          'jobSwabMachineChecked', 'jobSwabMachineParams', 'jobSwabMachineCount',
+          'jobSwabHandChecked', 'jobSwabHandParams', 'jobSwabHandCount',
+          'jobAirChecked', 'jobAirCount',
+          'jobPackageChecked', 'jobPackageParams', 'jobPackageCount',
+          'sampleGroup', 'appearances', 'solidDetail', 'appearanceOther', 'sampleColor',
+          'storageTemp', 'sampleCategory', 'selectedParameters', 'selectedMethods',
+          'salmonellaIsoAmount', 'salmonellaRapidAmount', 'otherParameterText',
+          'concentrations', 'challengeTestChecked', 'agarWellChecked', 'micMbcChecked',
+          'micRange', 'micUnit', 'testOrganisms', 'testOrganismOther', 'declarationAccepted'
+        ])
+        && m.jobSchedule in ['', 'planned', 'daily']
+        && m.sampleGroup in ['', 'feeding', 'non_feeding']
+        && m.storageTemp in ['', 'room', 'chilled']
+        && m.sampleCategory in ['', 'raw', 'in_process', 'finished', 'retest', 'recheck']
+        && isListBounded(m.sections, 10)
+        && isListBounded(m.appearances, 10)
+        && isListBounded(m.selectedParameters, 25)
+        && isListBounded(m.selectedMethods, 35)
+        && isListBounded(m.testOrganisms, 10)
+        && isStringBounded(m.otherParameterText, 0, 200)
+        && m.concentrations is map
+        && m.concentrations.keys().size() <= 25;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'formType', 'formRevision', 'docNumber',
+          'sampleName', 'senderName', 'department', 'samplingDate', 'sampleCode',
+          'staffData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'formType', 'formRevision', 'docNumber',
+          'sampleName', 'senderName', 'department', 'samplingDate', 'sampleCode',
+          'cmData', 'mcData', 'staffData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isStringBounded(data.ownerEmail, 0, 200)
+        && data.formType in ['FM-CM-001', 'FM-MC-001']
+        && isStringBounded(data.formRevision, 1, 40)
+        && isStringBounded(data.docNumber, 1, 40)
+        && isStringBounded(data.sampleName, 1, 300)
+        && isStringBounded(data.senderName, 0, 150)
+        && isStringBounded(data.department, 0, 150)
+        && isStringBounded(data.samplingDate, 0, 50)
+        && isStringBounded(data.sampleCode, 0, 100)
+        && isValidStaffSection(data.staffData)
+        && (
+          (data.formType == 'FM-CM-001' && ('cmData' in data) && !('mcData' in data) && isValidCmData(data.cmData)) ||
+          (data.formType == 'FM-MC-001' && ('mcData' in data) && !('cmData' in data) && isValidMcData(data.mcData))
+        );
+    }
+
+    match /submissions/{submissionId} {
+      // Single-document read restricted strictly to owner (protects ownerEmail PII)
+      allow get: if isSignedIn() && isValidId(submissionId) && existing().ownerId == request.auth.uid;
+
+      // List queries strictly enforce ownerId == request.auth.uid at rule level
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      // Create enforces schema, ownership, and server timestamps
+      allow create: if isSignedIn()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && isServerTimestamp(incoming().createdAt)
+        && isServerTimestamp(incoming().updatedAt);
+
+      // Update enforces schema, immutable ownership/formType/createdAt, server updatedAt, and explicit affectedKeys
+      allow update: if isSignedIn()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().formType == existing().formType
+        && incoming().createdAt == existing().createdAt
+        && isServerTimestamp(incoming().updatedAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sampleName', 'senderName', 'department', 'samplingDate', 'sampleCode',
+          'cmData', 'mcData', 'staffData', 'updatedAt', 'formRevision', 'docNumber', 'ownerEmail'
+        ]);
+
+      // Delete restricted strictly to owner
+      allow delete: if isSignedIn() && isValidId(submissionId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
