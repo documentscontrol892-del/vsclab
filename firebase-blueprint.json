@@ -169,7 +169,7 @@
     },
     "Submission": {
       "title": "Submission",
-      "description": "A sample submission record for FM-CM-001 or FM-MC-001 in the no-login shared lab workspace (ownerId = 'public', ownerEmail = '').",
+      "description": "A sample submission record for FM-CM-001 or FM-MC-001 strictly owned by the authenticated user (ownerId == request.auth.uid).",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -257,7 +257,7 @@
       "schema": {
         "$ref": "#/entities/Submission"
       },
-      "description": "Shared laboratory sample submission forms (FM-CM-001 and FM-MC-001) scoped to ownerId == 'public' without requiring sign-in."
+      "description": "Personal sample submission forms (FM-CM-001 and FM-MC-001) isolated strictly per authenticated user (ownerId)."
     }
   }
 }

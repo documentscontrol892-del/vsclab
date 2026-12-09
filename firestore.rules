@@ -20,6 +20,10 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isStringBounded(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
@@ -111,8 +115,8 @@ service cloud.firestore {
           'cmData', 'mcData', 'staffData', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
-        && data.ownerId == 'public'
-        && data.ownerEmail == ''
+        && data.ownerId == request.auth.uid
+        && isStringBounded(data.ownerEmail, 0, 200)
         && data.formType in ['FM-CM-001', 'FM-MC-001']
         && isStringBounded(data.formRevision, 1, 40)
         && isStringBounded(data.docNumber, 1, 40)
@@ -129,22 +133,24 @@ service cloud.firestore {
     }
 
     match /submissions/{submissionId} {
-      // Single-document read scoped to open lab workspace (legacy user docs with PII stay blocked)
-      allow get: if isValidId(submissionId) && existing().ownerId == 'public';
+      // Single-document read restricted strictly to owner (protects ownerEmail PII)
+      allow get: if isSignedIn() && isValidId(submissionId) && existing().ownerId == request.auth.uid;
 
-      // List queries enforce ownerId == 'public' at rule level
-      allow list: if existing().ownerId == 'public';
+      // List queries strictly enforce ownerId == request.auth.uid at rule level
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
 
-      // Create enforces schema, public workspace scope, zero PII, and server timestamps
-      allow create: if isValidId(submissionId)
+      // Create enforces schema, ownership, and server timestamps
+      allow create: if isSignedIn()
+        && isValidId(submissionId)
         && isValidSubmission(incoming())
         && isServerTimestamp(incoming().createdAt)
         && isServerTimestamp(incoming().updatedAt);
 
-      // Update enforces schema, immutable workspace/formType/createdAt, server updatedAt, and explicit affectedKeys
-      allow update: if isValidId(submissionId)
+      // Update enforces schema, immutable ownership/formType/createdAt, server updatedAt, and explicit affectedKeys
+      allow update: if isSignedIn()
+        && isValidId(submissionId)
         && isValidSubmission(incoming())
-        && existing().ownerId == 'public'
+        && existing().ownerId == request.auth.uid
         && incoming().ownerId == existing().ownerId
         && incoming().formType == existing().formType
         && incoming().createdAt == existing().createdAt
@@ -154,8 +160,8 @@ service cloud.firestore {
           'cmData', 'mcData', 'staffData', 'updatedAt', 'formRevision', 'docNumber', 'ownerEmail'
         ]);
 
-      // Delete scoped to public lab workspace submissions
-      allow delete: if isValidId(submissionId) && existing().ownerId == 'public';
+      // Delete restricted strictly to owner
+      allow delete: if isSignedIn() && isValidId(submissionId) && existing().ownerId == request.auth.uid;
     }
   }
 }
