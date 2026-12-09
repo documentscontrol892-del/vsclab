@@ -17,7 +17,7 @@ import {
   createEmptyMicrobiologyData,
   createEmptyStaffData,
 } from '../constants/defaults';
-import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
   ChemistryFormData,
   MicrobiologyFormData,
@@ -27,6 +27,7 @@ import type {
 } from '../types/submission';
 
 const SUBMISSIONS_COLLECTION = 'submissions';
+const PUBLIC_OWNER_ID = 'public';
 
 function clampStr(val: string | undefined | null, maxLen: number): string {
   return (val ?? '').trim().slice(0, maxLen);
@@ -174,13 +175,10 @@ function toTimestampMs(val: unknown): number {
 }
 
 export async function fetchUserSubmissions(): Promise<SubmissionRecord[]> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) return [];
-
   try {
     const q = query(
       collection(db, SUBMISSIONS_COLLECTION),
-      where('ownerId', '==', uid),
+      where('ownerId', '==', PUBLIC_OWNER_ID),
       limit(100),
     );
     const snap = await getDocs(q);
@@ -226,11 +224,6 @@ export async function saveSubmission(
   draft: SubmissionDraft,
   existingCreatedAtMs?: number,
 ): Promise<SubmissionRecord> {
-  const user = auth.currentUser;
-  if (!user?.uid) {
-    throw new Error('กรุณาเข้าสู่ระบบก่อนบันทึกข้อมูล');
-  }
-
   const safeSampleName = clampStr(draft.sampleName, 300);
   if (!safeSampleName) {
     throw new Error('กรุณากรอกชื่อตัวอย่าง');
@@ -239,7 +232,7 @@ export async function saveSubmission(
   const safeStaff = sanitizeStaffData(draft.staffData);
   const safeDept = deriveDepartmentSummary(draft);
   const commonFields = {
-    ownerEmail: clampStr(user.email, 200),
+    ownerEmail: '',
     formRevision: FORM_REVISIONS[draft.formType],
     docNumber: clampStr(draft.docNumber, 40) || `${draft.formType}-${Date.now()}`,
     sampleName: safeSampleName,
@@ -272,7 +265,7 @@ export async function saveSubmission(
       });
       return {
         id: draft.id,
-        ownerId: user.uid,
+        ownerId: PUBLIC_OWNER_ID,
         formType: draft.formType,
         ...commonFields,
         cmData: safeCm,
@@ -287,7 +280,7 @@ export async function saveSubmission(
     const newRef = doc(collection(db, SUBMISSIONS_COLLECTION));
     try {
       await setDoc(newRef, {
-        ownerId: user.uid,
+        ownerId: PUBLIC_OWNER_ID,
         formType: draft.formType,
         ...commonFields,
         ...formSpecificField,
@@ -296,7 +289,7 @@ export async function saveSubmission(
       });
       return {
         id: newRef.id,
-        ownerId: user.uid,
+        ownerId: PUBLIC_OWNER_ID,
         formType: draft.formType,
         ...commonFields,
         cmData: safeCm,
@@ -311,8 +304,9 @@ export async function saveSubmission(
 }
 
 export async function deleteSubmission(submissionId: string): Promise<void> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) return;
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(submissionId)) {
+    throw new Error('รหัสรายการไม่ถูกต้อง');
+  }
   const path = `${SUBMISSIONS_COLLECTION}/${submissionId}`;
   try {
     await deleteDoc(doc(db, SUBMISSIONS_COLLECTION, submissionId));

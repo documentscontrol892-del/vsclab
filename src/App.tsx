@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ClipboardList,
   FlaskConical,
-  LogOut,
   Menu,
   Microscope,
   Plus,
@@ -13,10 +12,8 @@ import {
   Save,
   X,
 } from 'lucide-react';
-import { useAuth } from './components/AuthContext';
 import { ChemistryFormBuilder } from './components/forms/ChemistryFormBuilder';
 import { MicrobiologyFormBuilder } from './components/forms/MicrobiologyFormBuilder';
-import { LoginScreen } from './components/LoginScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PrintPreviewModal } from './components/print/PrintPreviewModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -47,7 +44,6 @@ function recordToDraft(record: SubmissionRecord): SubmissionDraft {
 }
 
 export default function App() {
-  const { user, authReady, signOut } = useAuth();
   const [view, setView] = useState<ActiveView>('list');
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -75,7 +71,6 @@ export default function App() {
   };
 
   const loadSubmissions = useCallback(async (silentOnError = false) => {
-    if (!user) return;
     setLoadingList(true);
     try {
       const list = await fetchUserSubmissions();
@@ -90,16 +85,11 @@ export default function App() {
     } finally {
       setLoadingList(false);
     }
-  }, [user]);
+  }, []);
 
   useEffect(() => {
-    if (authReady && user) {
-      void loadSubmissions();
-    } else if (authReady && !user) {
-      setSubmissions([]);
-      setListError(null);
-    }
-  }, [authReady, user, loadSubmissions]);
+    void loadSubmissions();
+  }, [loadSubmissions]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
     if (toastTimerRef.current !== null) {
@@ -115,8 +105,7 @@ export default function App() {
   };
 
   const handleStartNew = (formType: FormType) => {
-    const defaultName = user?.displayName ?? '';
-    setDraft(createNewDraft(formType, defaultName));
+    setDraft(createNewDraft(formType, ''));
     setView('editor');
     setMobileMenuOpen(false);
     setFeedback(null);
@@ -199,23 +188,6 @@ export default function App() {
     }
   };
 
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-sm text-slate-600">กำลังตรวจสอบสถานะการเข้าสู่ระบบ...</div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <>
-        <LoginScreen />
-        <OfflineIndicator />
-      </>
-    );
-  }
-
   const isChemEditor = view === 'editor' && draft?.formType === 'FM-CM-001';
   const isMicroEditor = view === 'editor' && draft?.formType === 'FM-MC-001';
 
@@ -277,22 +249,11 @@ export default function App() {
           </button>
         </nav>
 
-        <div className="p-4 border-t border-slate-200 space-y-3">
+        <div className="p-4 border-t border-slate-200 space-y-2.5">
           <PWAInstallButton fullWidth />
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">
-              {user.displayName || 'ผู้ใช้งาน'}
-            </div>
-            <div className="text-xs text-slate-500 truncate">{user.email}</div>
+          <div className="text-xs text-slate-500">
+            แบบฟอร์มมาตรฐาน FM-CM-001 &amp; FM-MC-001
           </div>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            ออกจากระบบ
-          </button>
         </div>
       </aside>
 
@@ -345,15 +306,9 @@ export default function App() {
             </nav>
             <div className="p-4 border-t border-slate-200 space-y-2.5">
               <PWAInstallButton fullWidth />
-              <div className="text-xs font-medium text-slate-900 truncate">{user.email}</div>
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                ออกจากระบบ
-              </button>
+              <div className="text-xs text-slate-500">
+                แบบฟอร์มมาตรฐาน FM-CM-001 &amp; FM-MC-001
+              </div>
             </div>
           </aside>
         </div>
