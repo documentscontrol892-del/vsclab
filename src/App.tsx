@@ -5,10 +5,10 @@ import {
   CheckCircle2,
   ClipboardList,
   FlaskConical,
+  ListChecks,
   Menu,
   Microscope,
   Plus,
-  Printer,
   Save,
   X,
 } from 'lucide-react';
@@ -53,7 +53,8 @@ export default function App() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null,
   );
-  const [printTarget, setPrintTarget] = useState<SubmissionDraft | null>(null);
+  const [printTargets, setPrintTargets] = useState<SubmissionDraft[] | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -137,7 +138,7 @@ export default function App() {
     showToast('success', 'สร้างสำเนาจากใบนำส่งเดิมแล้ว สามารถแก้ไขและบันทึกเป็นใบใหม่ได้');
   };
 
-  const handleSave = async (openPrintAfter = false) => {
+  const handleSave = async (goToPrintSelection = false) => {
     if (!draft) return;
     if (!draft.sampleName.trim()) {
       showToast('error', 'กรุณากรอกชื่อตัวอย่างก่อนบันทึก');
@@ -156,9 +157,20 @@ export default function App() {
         savedRecord,
         ...prev.filter((item) => item.id !== savedRecord.id),
       ]);
-      showToast('success', 'บันทึกใบนำส่งตัวอย่างเรียบร้อยแล้ว');
-      if (openPrintAfter) {
-        setPrintTarget(updatedDraft);
+      setSelectedIds((prev) =>
+        prev.includes(savedRecord.id) ? prev : [savedRecord.id, ...prev],
+      );
+      if (goToPrintSelection) {
+        setView('list');
+        showToast(
+          'success',
+          'บันทึกใบนำส่งเรียบร้อยแล้ว — เลือกรายการที่ต้องการแล้วกดพิมพ์รายการที่เลือกได้เลย',
+        );
+      } else {
+        showToast(
+          'success',
+          'บันทึกใบนำส่งตัวอย่างเรียบร้อยแล้ว สามารถเลือกรายการเพื่อพิมพ์ได้ที่หน้ารายการ',
+        );
       }
       void loadSubmissions(true);
     } catch (err) {
@@ -173,10 +185,44 @@ export default function App() {
     }
   };
 
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleToggleSelectAll = (visibleIds: string[]) => {
+    setSelectedIds((prev) => {
+      const prevSet = new Set(prev);
+      const allSelected = visibleIds.length > 0 && visibleIds.every((id) => prevSet.has(id));
+      if (allSelected) {
+        return prev.filter((id) => !visibleIds.includes(id));
+      }
+      const next = [...prev];
+      visibleIds.forEach((id) => {
+        if (!prevSet.has(id)) {
+          next.push(id);
+        }
+      });
+      return next;
+    });
+  };
+
+  const handlePrintSelected = () => {
+    const selectedSet = new Set(selectedIds);
+    const chosen = submissions.filter((item) => selectedSet.has(item.id)).map(recordToDraft);
+    if (chosen.length === 0) {
+      showToast('error', 'กรุณาเลือกรายการที่ต้องการพิมพ์อย่างน้อย 1 รายการ');
+      return;
+    }
+    setPrintTargets(chosen);
+  };
+
   const handleDelete = async (id: string) => {
     try {
       await deleteSubmission(id);
       setSubmissions((prev) => prev.filter((item) => item.id !== id));
+      setSelectedIds((prev) => prev.filter((item) => item !== id));
       if (draft?.id === id) {
         setDraft((prev) => (prev ? { ...prev, id: undefined } : prev));
       }
@@ -471,11 +517,16 @@ export default function App() {
                 submissions={submissions}
                 loading={loadingList}
                 listError={listError}
+                selectedIds={selectedIds}
+                onToggleSelect={handleToggleSelect}
+                onToggleSelectAll={handleToggleSelectAll}
+                onClearSelection={() => setSelectedIds([])}
+                onPrintSelected={handlePrintSelected}
                 onRetryLoad={() => void loadSubmissions()}
                 onCreateNew={handleStartNew}
                 onEdit={handleEdit}
                 onDuplicate={handleDuplicate}
-                onPrint={(record) => setPrintTarget(recordToDraft(record))}
+                onPrint={(record) => setPrintTargets([recordToDraft(record)])}
                 onDelete={handleDelete}
               />
             </div>
@@ -490,18 +541,12 @@ export default function App() {
                     </span>
                     <span className="mx-2">·</span>
                     <span className="font-mono-tabular">{draft.docNumber}</span>
+                    <span className="hidden sm:inline text-slate-400 ml-2">
+                      (บันทึกข้อมูลก่อน แล้วเลือกรายการพิมพ์จากหน้ารายการ)
+                    </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setPrintTarget(draft)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Printer className="w-4 h-4" />
-                      ดูตัวอย่างก่อนพิมพ์
-                    </button>
-
                     <button
                       type="button"
                       disabled={saving}
@@ -522,8 +567,8 @@ export default function App() {
                           : 'bg-teal-600 hover:bg-teal-700'
                       }`}
                     >
-                      <Printer className="w-4 h-4" />
-                      บันทึกและพิมพ์รายงาน
+                      <ListChecks className="w-4 h-4" />
+                      บันทึกและไปเลือกรายการพิมพ์
                     </button>
                   </div>
                 </div>
@@ -548,8 +593,8 @@ export default function App() {
       </div>
 
       {/* Print Preview Modal (mounted outside .no-print so @media print prints it cleanly) */}
-      {printTarget && (
-        <PrintPreviewModal draft={printTarget} onClose={() => setPrintTarget(null)} />
+      {printTargets && printTargets.length > 0 && (
+        <PrintPreviewModal items={printTargets} onClose={() => setPrintTargets(null)} />
       )}
 
       <OfflineIndicator />

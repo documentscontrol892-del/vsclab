@@ -46,4 +46,9 @@
     padding: 0 !important;
     transform: none !important;
   }
+
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
 }

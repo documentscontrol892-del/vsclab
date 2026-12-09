@@ -19,6 +19,11 @@ interface SubmissionsListViewProps {
   submissions: SubmissionRecord[];
   loading: boolean;
   listError?: string | null;
+  selectedIds: string[];
+  onToggleSelect: (recordId: string) => void;
+  onToggleSelectAll: (visibleIds: string[]) => void;
+  onClearSelection: () => void;
+  onPrintSelected: () => void;
   onRetryLoad?: () => void;
   onCreateNew: (formType: FormType) => void;
   onEdit: (record: SubmissionRecord) => void;
@@ -110,6 +115,11 @@ export function SubmissionsListView({
   submissions,
   loading,
   listError,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
+  onClearSelection,
+  onPrintSelected,
   onRetryLoad,
   onCreateNew,
   onEdit,
@@ -144,6 +154,11 @@ export function SubmissionsListView({
     });
     return { total: submissions.length, cm, mc };
   }, [submissions]);
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const visibleIds = useMemo(() => filtered.map((item) => item.id), [filtered]);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedSet.has(id));
 
   const handleConfirmDelete = async (id: string) => {
     setDeletingId(id);
@@ -229,6 +244,46 @@ export function SubmissionsListView({
             />
           </div>
         </div>
+
+        {/* Selection Print Bar */}
+        {!loading && submissions.length > 0 && (
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-600 flex items-center gap-2">
+              {selectedIds.length > 0 ? (
+                <>
+                  <span className="font-semibold text-slate-900">
+                    เลือกแล้ว {selectedIds.length} รายการ
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onClearSelection}
+                    className="text-slate-500 hover:text-slate-900 underline underline-offset-2 cursor-pointer"
+                  >
+                    ล้างการเลือก
+                  </button>
+                </>
+              ) : (
+                <span>เลือกรายการที่บันทึกไว้ด้านล่างเพื่อพิมพ์รายงาน (เลือกได้มากกว่า 1 รายการ)</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={onPrintSelected}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                selectedIds.length > 0
+                  ? 'bg-slate-900 text-white hover:bg-slate-800 cursor-pointer'
+                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              <Printer className="w-4 h-4" />
+              {selectedIds.length > 0
+                ? `พิมพ์รายการที่เลือก (${selectedIds.length})`
+                : 'พิมพ์รายการที่เลือก'}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Data Table / States */}
@@ -325,6 +380,15 @@ export function SubmissionsListView({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                  <th className="py-3 pl-4 pr-2 w-10">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={() => onToggleSelectAll(visibleIds)}
+                      aria-label="เลือกรายการทั้งหมดในหน้านี้"
+                      className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer align-middle"
+                    />
+                  </th>
                   <th className="py-3 px-4 whitespace-nowrap">แบบฟอร์ม / เลขที่</th>
                   <th className="py-3 px-4 min-w-[220px]">ชื่อตัวอย่าง &amp; รายการทดสอบ</th>
                   <th className="py-3 px-4 whitespace-nowrap">ผู้ส่ง / ส่วนงาน</th>
@@ -336,8 +400,23 @@ export function SubmissionsListView({
                 {filtered.map((item) => {
                   const isChem = item.formType === 'FM-CM-001';
                   const isConfirming = confirmDeleteId === item.id;
+                  const isSelected = selectedSet.has(item.id);
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr
+                      key={item.id}
+                      className={`transition-colors ${
+                        isSelected ? 'bg-blue-50/40 hover:bg-blue-50/70' : 'hover:bg-slate-50/80'
+                      }`}
+                    >
+                      <td className="py-3 pl-4 pr-2 align-top">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => onToggleSelect(item.id)}
+                          aria-label={`เลือกรายการ ${item.sampleName}`}
+                          className="w-4 h-4 mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                        />
+                      </td>
                       <td className="py-3 px-4 align-top whitespace-nowrap">
                         <div className="flex items-center gap-2 font-semibold text-slate-900">
                           {isChem ? (

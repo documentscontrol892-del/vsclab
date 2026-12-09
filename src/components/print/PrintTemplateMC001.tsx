@@ -12,6 +12,7 @@ import { DottedValue, PrintCheckbox } from './PrintCheckbox';
 
 interface PrintTemplateMC001Props {
   draft: SubmissionDraft;
+  secondDraft?: SubmissionDraft | null;
   layoutMode: PrintLayoutMode;
 }
 
@@ -514,7 +515,11 @@ function SingleSlipMC001({ draft, compact }: { draft: SubmissionDraft; compact: 
   );
 }
 
-export function PrintTemplateMC001({ draft, layoutMode }: PrintTemplateMC001Props) {
+export function PrintTemplateMC001({
+  draft,
+  secondDraft,
+  layoutMode,
+}: PrintTemplateMC001Props) {
   if (layoutMode === '1-up') {
     return (
       <div
@@ -526,13 +531,19 @@ export function PrintTemplateMC001({ draft, layoutMode }: PrintTemplateMC001Prop
     );
   }
 
+  const rightSlipDraft = secondDraft === undefined ? draft : secondDraft;
+
   return (
     <div
       className="print-sheet-wrapper bg-white mx-auto grid grid-cols-2"
       style={{ width: '202mm', gap: '4mm', padding: '1mm' }}
     >
       <SingleSlipMC001 draft={draft} compact={true} />
-      <SingleSlipMC001 draft={draft} compact={true} />
+      {rightSlipDraft ? (
+        <SingleSlipMC001 draft={rightSlipDraft} compact={true} />
+      ) : (
+        <div />
+      )}
     </div>
   );
 }
