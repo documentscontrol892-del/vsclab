@@ -208,7 +208,7 @@ export function PrintPreviewModal({ items, onClose }: PrintPreviewModalProps) {
                     แผ่นที่ {index + 1} / {sheets.length} — {sheet.label}
                   </span>
                   <span className="text-slate-400">
-                    {sheet.formType === 'FM-CM-001' ? '15.6×9.9 ซม. (A4 แนวตั้ง)' : 'A4 แนวตั้ง'}
+                    {sheet.formType === 'FM-CM-001' ? '80% (12.48×7.92 ซม. · A4 แนวตั้ง)' : 'A4 แนวตั้ง'}
                   </span>
                 </div>
               )}
