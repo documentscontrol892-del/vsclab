@@ -87,57 +87,26 @@ export function PrintPreviewModal({ items, onClose }: PrintPreviewModalProps) {
     }));
   }, [items, arrangement]);
 
-  const hasLandscapeSheet = sheets.some(
-    (s) => s.formType === 'FM-CM-001' && s.layoutMode === '2-up',
-  );
-  const hasPortraitSheet = sheets.some(
-    (s) => !(s.formType === 'FM-CM-001' && s.layoutMode === '2-up'),
-  );
-  const isMixedOrientation = hasLandscapeSheet && hasPortraitSheet;
-
   useEffect(() => {
     const styleEl = document.createElement('style');
     styleEl.setAttribute('data-print-page-rule', 'true');
-    if (isMixedOrientation) {
-      styleEl.textContent = `
-        @page cmLandscape {
-          size: A4 landscape;
-          margin: 4mm;
-        }
-        @page a4Portrait {
-          size: A4 portrait;
-          margin: 4mm;
-        }
-        .print-page-landscape {
-          page: cmLandscape;
-        }
-        .print-page-portrait {
-          page: a4Portrait;
-        }
-      `;
-    } else {
-      styleEl.textContent = `
-        @page {
-          size: ${hasLandscapeSheet ? 'A4 landscape' : 'A4 portrait'};
-          margin: 4mm;
-        }
-      `;
-    }
+    styleEl.textContent = `
+      @page {
+        size: A4 portrait;
+        margin: 4mm;
+      }
+    `;
     document.head.appendChild(styleEl);
     return () => {
       styleEl.remove();
     };
-  }, [hasLandscapeSheet, isMixedOrientation]);
+  }, []);
 
   const handlePrint = () => {
     window.print();
   };
 
-  const paperSummary = isMixedOrientation
-    ? 'คละแนวกระดาษ (เคมี A4 แนวนอน · จุลชีวฯ A4 แนวตั้ง)'
-    : hasLandscapeSheet
-      ? 'A4 แนวนอน'
-      : 'A4 แนวตั้ง';
+  const paperSummary = 'A4 แนวตั้ง';
 
   const headerSubtitle =
     items.length === 1
@@ -227,19 +196,11 @@ export function PrintPreviewModal({ items, onClose }: PrintPreviewModalProps) {
       <div className="flex-1 overflow-auto p-6 flex flex-col items-center gap-6 print:p-0 print:gap-0 print-only-root">
         {sheets.map((sheet, index) => {
           const isLast = index === sheets.length - 1;
-          const isLandscape = sheet.formType === 'FM-CM-001' && sheet.layoutMode === '2-up';
-          const pageOrientationClass = isMixedOrientation
-            ? isLandscape
-              ? 'print-page-landscape'
-              : 'print-page-portrait'
-            : '';
 
           return (
             <div
               key={sheet.key}
-              className={`space-y-1.5 print:space-y-0 ${pageOrientationClass} ${
-                isLast ? '' : 'print-page-break'
-              }`}
+              className={`space-y-1.5 print:space-y-0 ${isLast ? '' : 'print-page-break'}`}
             >
               {sheets.length > 1 && (
                 <div className="no-print text-xs font-medium text-slate-200 px-1 flex items-center justify-between">
@@ -247,7 +208,7 @@ export function PrintPreviewModal({ items, onClose }: PrintPreviewModalProps) {
                     แผ่นที่ {index + 1} / {sheets.length} — {sheet.label}
                   </span>
                   <span className="text-slate-400">
-                    {isLandscape ? 'A4 แนวนอน' : 'A4 แนวตั้ง'}
+                    {sheet.formType === 'FM-CM-001' ? '15.6×9.9 ซม. (A4 แนวตั้ง)' : 'A4 แนวตั้ง'}
                   </span>
                 </div>
               )}

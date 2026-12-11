@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Angsana Fallback";
+  src: local("TH Sarabun New"), local("THSarabunNew"), local("Sarabun"), local("Leelawadee UI"), local("Tahoma");
+  size-adjust: 68%;
+}
+
 @layer base {
   html {
     font-family: "IBM Plex Sans Thai", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -12,6 +18,10 @@
 
   .font-print-form {
     font-family: "Sarabun", "IBM Plex Sans Thai", sans-serif;
+  }
+
+  .font-print-angsana {
+    font-family: "Angsana New", "AngsanaUPC", "Angsana Fallback", "Sarabun", serif;
   }
 }
 
